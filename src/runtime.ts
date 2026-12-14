@@ -11,7 +11,7 @@ const CLEAR_COLOR = '#0a0a1a';
 const GAME_OVER_RESTART_DELAY_MS = 2500;
 
 export class GameRuntime {
-  private readonly ui = new UI();
+  private readonly ui: UI;
   private world: GameWorld;
   private game: Game;
   private lastFrameTime = 0;
@@ -27,7 +27,9 @@ export class GameRuntime {
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly ctx: CanvasRenderingContext2D,
+    private readonly shareGame?: () => void,
   ) {
+    this.ui = new UI(!!shareGame);
     this.resize();
     this.world = new GameWorld(this.viewportWidth, this.viewportHeight);
     this.game = new Game();
@@ -197,6 +199,9 @@ export class GameRuntime {
       switch (action.type) {
         case 'resume':
           this.game.state = GameState.PLAYING;
+          break;
+        case 'share':
+          this.shareGame?.();
           break;
         case 'restart':
           this.resetRun(GameState.PLAYING);

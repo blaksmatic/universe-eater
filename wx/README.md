@@ -33,6 +33,7 @@ Building locally does not upload or publish the game.
 - Canvas 2D entity bodies on WeChat; the browser's Three.js models and bloom are
   not included in this target. The singularity title and weapon graphics remain.
 - Native touch joystick, dash, pause, haptics, and persistent settings/records.
+- Sharing from the WeChat menu and, when supported, the pause menu.
 - Safe-area and native menu capsule clearance for HUD controls.
 - Window resize handling and automatic pause/touch cancellation when hidden.
 - Procedural sound through native WebAudio when available; silence is a safe
@@ -43,11 +44,23 @@ Building locally does not upload or publish the game.
 The adapter uses the APIs described in [Tencent's official Mini Game API
 reference types](https://github.com/wechat-miniprogram/minigame-api-typings).
 
+## Sharing
+
+Open the top-right WeChat menu to send the game to a friend or share to
+Moments on supported clients. If WeChat rejects the combined menu request,
+the adapter retries with the default friends-only menu. The pause menu also
+shows **Share** when the client supports `wx.shareAppMessage`.
+
+Both entry points read `shareTitle` from `src/i18n.ts` at share time. WeChat
+supplies the default artwork. To verify on a phone, switch languages and
+check the preview title from each entry point. Cancel the friend picker
+and confirm the game stays paused until you tap **Resume**.
+
 ## Verification
 
 `npm run test:wx` loads the actual adapter and generated bundle in an isolated,
 browser-free runtime with mocked WeChat APIs. It checks launch, drawing calls,
-touch controls, safe-area layout, lifecycle, resize, and storage integration.
+touch controls, safe-area layout, lifecycle, resize, storage, and sharing.
 `npm run test:wx:visual` also renders the actual WeChat bundle through real
 Canvas 2D in Playwright, saving title/gameplay screenshots to `test-artifacts/`.
 It emulates the native API bridge; it is not WeChat DevTools. Neither check

@@ -27,6 +27,7 @@ import {
 
 export type PauseAction =
   | { type: 'resume' }
+  | { type: 'share' }
   | { type: 'restart' }
   | { type: 'quit' }
   | { type: 'toggle'; key: SettingKey };
@@ -62,6 +63,8 @@ export class UI {
   private stateAge = 0;
   private lastState = '';
   private comboPopAge = 99;
+
+  constructor(private readonly canShare = false) {}
 
   trackState(stateName: string, dt: number): void {
     if (stateName !== this.lastState) {
@@ -730,7 +733,8 @@ export class UI {
 
   private getPauseMenuLayout(canvas: HTMLCanvasElement): {
     panel: { x: number; y: number; width: number; height: number };
-    resume: { x: number; y: number; width: number; height: number };
+    resume: Rect;
+    share: Rect | null;
     restart: { x: number; y: number; width: number; height: number };
     quit: { x: number; y: number; width: number; height: number };
     settingRows: { key: SettingKey; x: number; y: number; width: number; height: number }[];
@@ -743,10 +747,12 @@ export class UI {
     const panelWidth = Math.min(520, w - 36);
     const panelX = (w - panelWidth) / 2;
 
-    const buttonWidth = Math.min(200, panelWidth - 40);
+    const pairWidth = (panelWidth - 68) / 2;
+    const buttonWidth = this.canShare ? pairWidth : Math.min(200, panelWidth - 40);
     const titleH = compact ? 44 : 58;
     const resumeH = compact ? 38 : 44;
-    const resume = { x: (w - buttonWidth) / 2, y: titleH + 12, width: buttonWidth, height: resumeH };
+    const resume = { x: this.canShare ? panelX + 28 : (w - buttonWidth) / 2, y: titleH + 12, width: buttonWidth, height: resumeH };
+    const share = this.canShare ? { ...resume, x: panelX + 40 + pairWidth } : null;
 
     const settingRows: { key: SettingKey; x: number; y: number; width: number; height: number }[] = [];
     const rowHeight = compact ? 26 : 30;
@@ -779,11 +785,10 @@ export class UI {
     const buildLabelY = lastRow.y + rowHeight + 12;
     const buildIconY = buildLabelY + (compact ? 18 : 22);
 
-    const bottomButtonW = (panelWidth - 68) / 2;
     const bottomY = buildIconY + (compact ? 24 : 30);
     const bottomH = compact ? 32 : 38;
-    const restart = { x: panelX + 28, y: bottomY, width: bottomButtonW, height: bottomH };
-    const quit = { x: panelX + 40 + bottomButtonW, y: bottomY, width: bottomButtonW, height: bottomH };
+    const restart = { x: panelX + 28, y: bottomY, width: pairWidth, height: bottomH };
+    const quit = { x: panelX + 40 + pairWidth, y: bottomY, width: pairWidth, height: bottomH };
 
     const panelHeight = bottomY + bottomH + (compact ? 22 : 30);
     const panelY = Math.max(compact ? 34 : 56, (h - panelHeight) / 2 - 10);
@@ -793,6 +798,7 @@ export class UI {
     return {
       panel: { x: panelX, y: panelY, width: panelWidth, height: panelHeight },
       resume: rel(resume, panelY),
+      share: share && rel(share, panelY),
       restart: rel(restart, panelY),
       quit: rel(quit, panelY),
       settingRows: settingRows.map(r => rel(r, panelY)),
@@ -827,6 +833,7 @@ export class UI {
 
     // Resume
     this.drawMenuButton(ctx, layout.resume, getUiText('resumeBtn'), 'accent');
+    if (layout.share) this.drawMenuButton(ctx, layout.share, getUiText('shareBtn'), 'normal');
 
     // Settings
     ctx.font = uiFont(11, 'bold');
@@ -949,6 +956,7 @@ export class UI {
   getPauseActionAt(canvas: HTMLCanvasElement, x: number, y: number): PauseAction | null {
     const hit = this.getPauseMenuLayout(canvas);
     if (this.inRect(hit.resume, x, y)) return { type: 'resume' };
+    if (hit.share && this.inRect(hit.share, x, y)) return { type: 'share' };
     if (this.inRect(hit.restart, x, y)) return { type: 'restart' };
     if (this.inRect(hit.quit, x, y)) return { type: 'quit' };
     for (const row of hit.settingRows) {

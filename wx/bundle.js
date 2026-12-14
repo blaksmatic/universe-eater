@@ -167,6 +167,8 @@ var UI_TEXT = {
     qualityMedium: "\u4E2D",
     qualityLow: "\u4F4E",
     resumeBtn: "\u7EE7\u7EED\u6218\u6597",
+    shareBtn: "\u5206\u4EAB\u7ED9\u670B\u53CB",
+    shareTitle: "\u300A\u5B87\u5B99\u541E\u566C\u8005\u300B\u4F60\u80FD\u6491\u8FC7\u5341\u5206\u949F\uFF0C\u51FB\u8D25\u865A\u7A7A\u770B\u5B88\u8005\u5417\uFF1F",
     restartBtn: "\u91CD\u65B0\u5F00\u59CB",
     quitBtn: "\u56DE\u5230\u6807\u9898",
     currentBuild: "\u5F53\u524D\u6784\u7B51",
@@ -225,6 +227,8 @@ var UI_TEXT = {
     qualityMedium: "MED",
     qualityLow: "LOW",
     resumeBtn: "RESUME",
+    shareBtn: "SHARE",
+    shareTitle: "Universe Eater \xB7 Can you survive 10 minutes and defeat the Void Warden?",
     restartBtn: "RESTART RUN",
     quitBtn: "QUIT TO TITLE",
     currentBuild: "CURRENT BUILD",
@@ -865,8 +869,8 @@ function buildUpgradeDraft(wm, upgradeCount, stacks) {
       weaponName,
       title: () => getWeaponUpgradeTitle(weaponName, weapon.level + 1),
       description: () => {
-        var _a, _b;
-        return weapon.level === 7 ? (_b = (_a = getWeaponEvolution(weaponName, 8)) == null ? void 0 : _a.description) != null ? _b : getWeaponUpgradeDescription(weaponName) : getWeaponUpgradeDescription(weaponName);
+        var _a2, _b;
+        return weapon.level === 7 ? (_b = (_a2 = getWeaponEvolution(weaponName, 8)) == null ? void 0 : _a2.description) != null ? _b : getWeaponUpgradeDescription(weaponName) : getWeaponUpgradeDescription(weaponName);
       },
       label: () => getWeaponUpgradeLabel(weaponName, weapon.level + 1),
       iconName: weaponName,
@@ -1082,10 +1086,10 @@ function suppressDashFor(ms) {
   dashSuppressUntil = Math.max(dashSuppressUntil, __win.performance.now() + ms);
 }
 function currentState() {
-  var _a;
+  var _a2;
   try {
     const r = __win.__universeEater;
-    return (_a = r == null ? void 0 : r.game) == null ? void 0 : _a.state;
+    return (_a2 = r == null ? void 0 : r.game) == null ? void 0 : _a2.state;
   } catch (e) {
     return void 0;
   }
@@ -1186,11 +1190,11 @@ function isDashButton(x, y) {
   return Math.sqrt(dx * dx + dy * dy) <= layout.hitRadius;
 }
 function vibrate(pattern) {
-  var _a;
+  var _a2;
   if (typeof __nav === "undefined") return;
   const nav = __nav;
   try {
-    (_a = nav.vibrate) == null ? void 0 : _a.call(nav, pattern);
+    (_a2 = nav.vibrate) == null ? void 0 : _a2.call(nav, pattern);
   } catch (e) {
   }
 }
@@ -1980,11 +1984,11 @@ function describeLastHit(source) {
 
 // src/weapons/shared.ts
 function hitEnemy(enemy, amount, modifiers) {
-  var _a;
+  var _a2;
   const crit = Math.random() < modifiers.critChance;
   const total = crit ? amount * modifiers.critMultiplier : amount;
   enemy.takeDamage(total);
-  (_a = modifiers.onHit) == null ? void 0 : _a.call(modifiers, enemy, total, crit);
+  (_a2 = modifiers.onHit) == null ? void 0 : _a2.call(modifiers, enemy, total, crit);
 }
 function hitEnemySilent(enemy, amount, _modifiers) {
   enemy.takeDamage(amount);
@@ -2266,10 +2270,10 @@ var AudioEngine = class {
     }
   }
   resolveContextCtor() {
-    var _a, _b;
+    var _a2, _b;
     if (typeof __win === "undefined") return null;
     const w = __win;
-    return (_b = (_a = w.AudioContext) != null ? _a : w.webkitAudioContext) != null ? _b : null;
+    return (_b = (_a2 = w.AudioContext) != null ? _a2 : w.webkitAudioContext) != null ? _b : null;
   }
   syncGains() {
     if (!this.sfxBus || !this.musicBus || !this.ctx) return;
@@ -2278,17 +2282,17 @@ var AudioEngine = class {
     this.musicBus.gain.setTargetAtTime(this.settings.musicEnabled ? 0.16 : 0, t, 0.08);
   }
   throttle(key, minIntervalMs) {
-    var _a;
+    var _a2;
     const now = __win.performance.now();
-    const last = (_a = this.lastPlayed[key]) != null ? _a : 0;
+    const last = (_a2 = this.lastPlayed[key]) != null ? _a2 : 0;
     if (now - last < minIntervalMs) return false;
     this.lastPlayed[key] = now;
     return true;
   }
   tone(opts) {
-    var _a;
+    var _a2;
     if (!this.ctx || !this.sfxBus || !this.settings.soundEnabled) return;
-    const start = this.ctx.currentTime + ((_a = opts.delay) != null ? _a : 0);
+    const start = this.ctx.currentTime + ((_a2 = opts.delay) != null ? _a2 : 0);
     const osc = this.ctx.createOscillator();
     osc.type = opts.type;
     osc.frequency.setValueAtTime(opts.freqStart, start);
@@ -2313,9 +2317,9 @@ var AudioEngine = class {
     osc.stop(start + opts.duration + 0.05);
   }
   noise(opts) {
-    var _a;
+    var _a2;
     if (!this.ctx || !this.sfxBus || !this.noiseBuffer || !this.settings.soundEnabled) return;
-    const start = this.ctx.currentTime + ((_a = opts.delay) != null ? _a : 0);
+    const start = this.ctx.currentTime + ((_a2 = opts.delay) != null ? _a2 : 0);
     const src = this.ctx.createBufferSource();
     src.buffer = this.noiseBuffer;
     src.loop = true;
@@ -2674,7 +2678,7 @@ var OrbitShield = class {
     }
   }
   draw(ctx2, camera, playerX, playerY, _playerRadius) {
-    var _a;
+    var _a2;
     const stats = this.getStats();
     const screen = camera.worldToScreen(playerX, playerY);
     const settings = loadSettings();
@@ -2685,7 +2689,7 @@ var OrbitShield = class {
       const a = this.angle + TWO_PI / stats.projectileCount * i;
       const px = screen.x + Math.cos(a) * stats.orbitRadius;
       const py = screen.y + Math.sin(a) * stats.orbitRadius;
-      if (((_a = this.interceptFlashes[i]) != null ? _a : 0) > 0) {
+      if (((_a2 = this.interceptFlashes[i]) != null ? _a2 : 0) > 0) {
         ctx2.beginPath();
         ctx2.arc(px, py, stats.hitRadius * (settings.reducedMotion ? 1 : 1.6 - this.interceptFlashes[i] / 0.3), 0, TWO_PI);
         ctx2.strokeStyle = `rgba(160,255,225,${this.interceptFlashes[i] / 0.18})`;
@@ -3965,7 +3969,8 @@ function settingValueLabel(key) {
   return s[key] ? getUiText("toggleOn") : getUiText("toggleOff");
 }
 var UI = class {
-  constructor() {
+  constructor(canShare = false) {
+    this.canShare = canShare;
     // State for animated transitions
     this.stateAge = 0;
     this.lastState = "";
@@ -4501,10 +4506,12 @@ var UI = class {
     const compact = h < 620;
     const panelWidth = Math.min(520, w - 36);
     const panelX = (w - panelWidth) / 2;
-    const buttonWidth = Math.min(200, panelWidth - 40);
+    const pairWidth = (panelWidth - 68) / 2;
+    const buttonWidth = this.canShare ? pairWidth : Math.min(200, panelWidth - 40);
     const titleH = compact ? 44 : 58;
     const resumeH = compact ? 38 : 44;
-    const resume = { x: (w - buttonWidth) / 2, y: titleH + 12, width: buttonWidth, height: resumeH };
+    const resume = { x: this.canShare ? panelX + 28 : (w - buttonWidth) / 2, y: titleH + 12, width: buttonWidth, height: resumeH };
+    const share = this.canShare ? __spreadProps(__spreadValues({}, resume), { x: panelX + 40 + pairWidth }) : null;
     const settingRows = [];
     const rowHeight = compact ? 26 : 30;
     if (compact) {
@@ -4533,17 +4540,17 @@ var UI = class {
     const lastRow = settingRows[settingRows.length - 1];
     const buildLabelY = lastRow.y + rowHeight + 12;
     const buildIconY = buildLabelY + (compact ? 18 : 22);
-    const bottomButtonW = (panelWidth - 68) / 2;
     const bottomY = buildIconY + (compact ? 24 : 30);
     const bottomH = compact ? 32 : 38;
-    const restart = { x: panelX + 28, y: bottomY, width: bottomButtonW, height: bottomH };
-    const quit = { x: panelX + 40 + bottomButtonW, y: bottomY, width: bottomButtonW, height: bottomH };
+    const restart = { x: panelX + 28, y: bottomY, width: pairWidth, height: bottomH };
+    const quit = { x: panelX + 40 + pairWidth, y: bottomY, width: pairWidth, height: bottomH };
     const panelHeight = bottomY + bottomH + (compact ? 22 : 30);
     const panelY = Math.max(compact ? 34 : 56, (h - panelHeight) / 2 - 10);
     const rel = (r, dy) => __spreadProps(__spreadValues({}, r), { y: r.y + dy });
     return {
       panel: { x: panelX, y: panelY, width: panelWidth, height: panelHeight },
       resume: rel(resume, panelY),
+      share: share && rel(share, panelY),
       restart: rel(restart, panelY),
       quit: rel(quit, panelY),
       settingRows: settingRows.map((r) => rel(r, panelY)),
@@ -4572,6 +4579,7 @@ var UI = class {
     ctx2.fillStyle = "#ffffff";
     ctx2.fillText(getUiText("paused"), w / 2, layout.panel.y + (compact ? 30 : 38));
     this.drawMenuButton(ctx2, layout.resume, getUiText("resumeBtn"), "accent");
+    if (layout.share) this.drawMenuButton(ctx2, layout.share, getUiText("shareBtn"), "normal");
     ctx2.font = uiFont(11, "bold");
     ctx2.fillStyle = "rgba(160, 210, 255, 0.5)";
     ctx2.textAlign = "left";
@@ -4677,6 +4685,7 @@ var UI = class {
   getPauseActionAt(canvas2, x, y) {
     const hit = this.getPauseMenuLayout(canvas2);
     if (this.inRect(hit.resume, x, y)) return { type: "resume" };
+    if (hit.share && this.inRect(hit.share, x, y)) return { type: "share" };
     if (this.inRect(hit.restart, x, y)) return { type: "restart" };
     if (this.inRect(hit.quit, x, y)) return { type: "quit" };
     for (const row of hit.settingRows) {
@@ -4753,7 +4762,7 @@ var UI = class {
     ]);
   }
   drawEndScreen(ctx2, canvas2, title, titleColor, vignetteColor, stats, promptText, subduedPrompt = false, newRecordBadges) {
-    var _a;
+    var _a2;
     const w = canvas2.clientWidth;
     const h = canvas2.clientHeight;
     const cx = w / 2;
@@ -4788,7 +4797,7 @@ var UI = class {
     for (let i = 0; i < stats.length; i++) {
       const statAlpha = Math.max(0, Math.min(1, (t - 0.4 - i * 0.2) * 3));
       const text = stats[i];
-      const badge = (_a = newRecordBadges == null ? void 0 : newRecordBadges[i]) != null ? _a : false;
+      const badge = (_a2 = newRecordBadges == null ? void 0 : newRecordBadges[i]) != null ? _a2 : false;
       const badgeLabel = `\u2605 ${getUiText("newRecord")}`;
       ctx2.font = uiFont(18);
       const textW = ctx2.measureText(text).width;
@@ -5520,7 +5529,7 @@ var TINTS = ["225,240,255", "130,185,255", "255,223,177", "194,169,255", "139,24
 var NEBULA_TINTS = ["103,60,204", "35,102,171", "78,66,155", "25,142,150"];
 var wrap = (value, span) => (value % span + span) % span;
 function createSprite(size) {
-  var _a, _b;
+  var _a2, _b;
   try {
     if (typeof OffscreenCanvas !== "undefined") return new OffscreenCanvas(size, size);
     if (typeof __doc !== "undefined" && typeof __doc.createElement === "function") {
@@ -5529,7 +5538,7 @@ function createSprite(size) {
       return canvas2;
     }
     const runtime2 = globalThis.wx;
-    return (_b = (_a = runtime2 == null ? void 0 : runtime2.createOffscreenCanvas) == null ? void 0 : _a.call(runtime2, { type: "2d", width: size, height: size })) != null ? _b : null;
+    return (_b = (_a2 = runtime2 == null ? void 0 : runtime2.createOffscreenCanvas) == null ? void 0 : _a2.call(runtime2, { type: "2d", width: size, height: size })) != null ? _b : null;
   } catch (e) {
     return null;
   }
@@ -6061,9 +6070,9 @@ var Enemy = class {
     this.spawnAge = 0;
     this.hitFlash = 0;
     this.innerRotation = 0;
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
+    var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
     const config = ENEMY_TYPES[type];
-    const difficulty = Math.max(0, stage - 1 + ((_a = options.stageOffset) != null ? _a : 0));
+    const difficulty = Math.max(0, stage - 1 + ((_a2 = options.stageOffset) != null ? _a2 : 0));
     const hpScale = 1 + difficulty * 0.42;
     const speedScale = 1 + difficulty * 0.07;
     const damageScale = 1 + difficulty * 0.1;
@@ -6936,8 +6945,8 @@ var EnemySpawner = class {
     return events;
   }
   get activeBoss() {
-    var _a;
-    return (_a = this.enemies.find((e) => e.isBoss && !e.dead)) != null ? _a : null;
+    var _a2;
+    return (_a2 = this.enemies.find((e) => e.isBoss && !e.dead)) != null ? _a2 : null;
   }
   spawnBoss(playerX, playerY) {
     const angle = Math.random() * TWO_PI;
@@ -8257,7 +8266,7 @@ var ThreeEntityRenderer = class {
     this.height = 1;
     this.dustPoints = null;
     this.lastFrameCost = 0;
-    var _a;
+    var _a2;
     const compactQuality = isMobileLikeViewport();
     this.basePixelRatioCap = compactQuality ? 1.35 : 1.85;
     this.renderer = new THREE.WebGLRenderer({
@@ -8281,7 +8290,7 @@ var ThreeEntityRenderer = class {
     overlayCanvas.style.inset = "0";
     overlayCanvas.style.zIndex = "1";
     overlayCanvas.style.background = "transparent";
-    const parent = (_a = overlayCanvas.parentElement) != null ? _a : __doc.body;
+    const parent = (_a2 = overlayCanvas.parentElement) != null ? _a2 : __doc.body;
     parent.insertBefore(this.renderer.domElement, overlayCanvas);
     this.scene.background = this.createGradientBackdrop();
     this.scene.add(new THREE.AmbientLight(9086463, 1.35));
@@ -8382,7 +8391,7 @@ var ThreeEntityRenderer = class {
     }
   }
   resize(width, height, dpr) {
-    var _a;
+    var _a2;
     this.width = width;
     this.height = height;
     this.currentDevicePixelRatio = dpr;
@@ -8395,7 +8404,7 @@ var ThreeEntityRenderer = class {
     this.camera.updateProjectionMatrix();
     this.updatePixelRatio(1);
     this.renderer.setSize(width, height, false);
-    (_a = this.composer) == null ? void 0 : _a.setSize(width, height);
+    (_a2 = this.composer) == null ? void 0 : _a2.setSize(width, height);
   }
   /** Release all pooled visuals and hide player — called on run reset / quit. */
   clear() {
@@ -8408,12 +8417,12 @@ var ThreeEntityRenderer = class {
   }
   /** Fully dispose WebGL resources (call on page unload or WebGL context loss). */
   dispose() {
-    var _a;
+    var _a2;
     try {
       this.clear();
       this.renderer.dispose();
       const el = this.renderer.domElement;
-      (_a = el.parentElement) == null ? void 0 : _a.removeChild(el);
+      (_a2 = el.parentElement) == null ? void 0 : _a2.removeChild(el);
       for (const pool of Object.values(this.enemyPools)) {
         for (const list of Object.values(pool)) list.length = 0;
       }
@@ -8422,8 +8431,8 @@ var ThreeEntityRenderer = class {
     }
   }
   render(world, time) {
-    var _a, _b;
-    this.applyAdaptiveQuality((_a = world == null ? void 0 : world.spawner.enemies.length) != null ? _a : 0);
+    var _a2, _b;
+    this.applyAdaptiveQuality((_a2 = world == null ? void 0 : world.spawner.enemies.length) != null ? _a2 : 0);
     if (this.dustPoints) {
       let dustMul = 1;
       try {
@@ -8495,9 +8504,9 @@ var ThreeEntityRenderer = class {
   }
   /** Boss bodies shift hue per Mk stage so each stage reads as a new foe. */
   applyStageTint(visual, enemy) {
-    var _a;
+    var _a2;
     if (!enemy.isBoss) return;
-    const tintFor = (_a = visual.group.userData.tintFor) != null ? _a : -1;
+    const tintFor = (_a2 = visual.group.userData.tintFor) != null ? _a2 : -1;
     if (tintFor === enemy.stage) return;
     const hueShift = (enemy.stage - 1) % 5 * 0.078;
     for (const material of visual.materials) {
@@ -8644,13 +8653,13 @@ var ThreeEntityRenderer = class {
     this.lastFrameCost = this.lastFrameCost * 0.9 + ms * 0.1;
   }
   updatePixelRatio(scale) {
-    var _a, _b;
+    var _a2, _b;
     const target = Math.min(this.currentDevicePixelRatio, this.basePixelRatioCap * scale);
     if (Math.abs(target - this.currentPixelRatio) < 0.02) return;
     this.currentPixelRatio = target;
     this.renderer.setPixelRatio(target);
     this.renderer.setSize(this.width, this.height, false);
-    (_a = this.composer) == null ? void 0 : _a.setPixelRatio(target);
+    (_a2 = this.composer) == null ? void 0 : _a2.setPixelRatio(target);
     (_b = this.composer) == null ? void 0 : _b.setSize(this.width, this.height);
   }
   recycleActiveEnemyVisuals() {
@@ -9175,10 +9184,10 @@ var ThreeEntityRenderer = class {
 var CLEAR_COLOR = "#0a0a1a";
 var GAME_OVER_RESTART_DELAY_MS = 2500;
 var GameRuntime = class {
-  constructor(canvas2, ctx2) {
+  constructor(canvas2, ctx2, shareGame2) {
     this.canvas = canvas2;
     this.ctx = ctx2;
-    this.ui = new UI();
+    this.shareGame = shareGame2;
     this.lastFrameTime = 0;
     this.viewportWidth = __win.innerWidth;
     this.viewportHeight = __win.innerHeight;
@@ -9188,10 +9197,10 @@ var GameRuntime = class {
     this.lastRecordResult = null;
     this.lastMilestoneSeen = 0;
     this.handleResize = () => {
-      var _a;
+      var _a2;
       this.resize();
       this.world.resize(this.viewportWidth, this.viewportHeight);
-      (_a = this.entityRenderer) == null ? void 0 : _a.resize(this.viewportWidth, this.viewportHeight, this.renderScale);
+      (_a2 = this.entityRenderer) == null ? void 0 : _a2.resize(this.viewportWidth, this.viewportHeight, this.renderScale);
     };
     this.handleVisibilityChange = () => {
       this.lastFrameTime = __win.performance.now();
@@ -9276,6 +9285,7 @@ var GameRuntime = class {
       if (menuGesture && event.pointerType === "touch") consumeMenuTouch();
     };
     this.handlePointerAction = (event) => {
+      var _a2;
       this.unlockAudioOnce();
       const rect = this.canvas.getBoundingClientRect();
       const x = event.clientX - rect.left;
@@ -9310,6 +9320,9 @@ var GameRuntime = class {
           case "resume":
             this.game.state = "playing" /* PLAYING */;
             break;
+          case "share":
+            (_a2 = this.shareGame) == null ? void 0 : _a2.call(this);
+            break;
           case "restart":
             this.resetRun("playing" /* PLAYING */);
             break;
@@ -9332,7 +9345,7 @@ var GameRuntime = class {
       }
     };
     this.frame = (timestamp) => {
-      var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
+      var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
       const frameStart = __win.performance.now();
       const dt = Math.min((timestamp - this.lastFrameTime) / 1e3, 0.05);
       this.lastFrameTime = timestamp;
@@ -9349,7 +9362,7 @@ var GameRuntime = class {
       this.ui.trackState(this.game.state, dt);
       switch (this.game.state) {
         case "title" /* TITLE */:
-          (_a = this.entityRenderer) == null ? void 0 : _a.render(null, timestamp / 1e3);
+          (_a2 = this.entityRenderer) == null ? void 0 : _a2.render(null, timestamp / 1e3);
           this.world.updateTitle(dt);
           this.world.drawTitle(this.ctx, timestamp / 1e3);
           this.ui.drawTitleScreen(this.ctx, this.canvas);
@@ -9410,6 +9423,7 @@ var GameRuntime = class {
       (_k = this.entityRenderer) == null ? void 0 : _k.reportFrameCost(frameCost);
       (0, __win.requestAnimationFrame)(this.frame);
     };
+    this.ui = new UI(!!shareGame2);
     this.resize();
     this.world = new GameWorld(this.viewportWidth, this.viewportHeight);
     this.game = new Game();
@@ -9505,8 +9519,8 @@ var GameRuntime = class {
     });
   }
   renderActiveRun(time, suppressNotifications = false) {
-    var _a;
-    (_a = this.entityRenderer) == null ? void 0 : _a.render(this.world, time);
+    var _a2;
+    (_a2 = this.entityRenderer) == null ? void 0 : _a2.render(this.world, time);
     this.world.drawPlayfield(this.ctx, time, !this.entityRenderer);
     this.ui.drawVignette(this.ctx, this.viewportWidth, this.viewportHeight, this.world.player.hp / this.world.player.maxHp);
     this.world.particles.drawScreenEffects(this.ctx, this.viewportWidth, this.viewportHeight);
@@ -9542,8 +9556,8 @@ var GameRuntime = class {
     }
   }
   resetRun(state) {
-    var _a;
-    (_a = this.entityRenderer) == null ? void 0 : _a.clear();
+    var _a2;
+    (_a2 = this.entityRenderer) == null ? void 0 : _a2.clear();
     this.world = new GameWorld(this.viewportWidth, this.viewportHeight);
     this.game = new Game();
     this.game.state = state;
@@ -9553,8 +9567,8 @@ var GameRuntime = class {
     releaseAllInput();
   }
   quitToTitle() {
-    var _a;
-    (_a = this.entityRenderer) == null ? void 0 : _a.clear();
+    var _a2;
+    (_a2 = this.entityRenderer) == null ? void 0 : _a2.clear();
     this.world = new GameWorld(this.viewportWidth, this.viewportHeight);
     this.game = new Game();
     this.game.state = "title" /* TITLE */;
@@ -9598,6 +9612,9 @@ if (!ctx) {
   throw new Error("Universe Eater could not acquire a 2D rendering context.");
 }
 syncDocumentLanguage();
-var runtime = new GameRuntime(canvas, ctx);
+var platform = __win;
+var _a;
+var shareGame = (_a = platform.initGameSharing) == null ? void 0 : _a.call(platform, () => ({ title: getUiText("shareTitle") }));
+var runtime = new GameRuntime(canvas, ctx, shareGame);
 runtime.start();
 __win.__universeEater = runtime;
