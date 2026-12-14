@@ -8,10 +8,11 @@ import vm from 'node:vm';
 const adapter = readFileSync(new URL('../wx/adapter.js', import.meta.url), 'utf8');
 const bundle = readFileSync(new URL('../wx/bundle.js', import.meta.url), 'utf8');
 
-function boot(legacy = false) {
+function boot(legacy = false, shareApis = {}) {
   let now = 0;
   let nextFrame = 0;
   let draws = 0;
+  const labels = new Map();
   let info = {
     windowWidth: 390, windowHeight: 844, screenWidth: 390, screenHeight: 844,
     pixelRatio: 3,
@@ -32,6 +33,11 @@ function boot(legacy = false) {
     const gradient = { addColorStop() {} };
     const ctx = new Proxy({
       canvas,
+      fillText(text, x, y) {
+        assert.ok(Number.isFinite(x) && Number.isFinite(y), 'Finite text position');
+        labels.set(text, { x, y });
+        draws++;
+      },
       measureText: text => ({ width: String(text).length * 7 }),
       createLinearGradient: () => gradient,
       createRadialGradient: () => gradient,
@@ -57,6 +63,7 @@ function boot(legacy = false) {
     return canvas;
   };
   const wx = {
+    ...shareApis,
     getSystemInfoSync: () => ({ ...info, platform: 'ios' }),
     createCanvas: () => { const canvas = makeCanvas(); canvases.push(canvas); return canvas; },
     getStorageSync: key => storage.get(key) ?? '',
@@ -131,11 +138,100 @@ function boot(legacy = false) {
     callbacks[event]({ changedTouches: [point], touches: event === 'TouchEnd' || event === 'TouchCancel' ? [] : [point] });
   };
   return {
-    context, runtime, tick, touch, callbacks, storage, warnings, canvases, offscreenCanvases, audioContexts, audioStats,
+    context, runtime, tick, touch, callbacks, storage, warnings, canvases, offscreenCanvases, audioContexts, audioStats, labels,
     offscreenBlits: () => offscreenBlits,
     draws: () => draws,
     resize: next => { info = next; if (legacy) delete info.safeArea; callbacks.WindowResize({ windowWidth: next.windowWidth, windowHeight: next.windowHeight }); },
   };
+}
+
+{
+  const menus = [];
+  const cards = [];
+  const friends = [];
+  const timeline = [];
+  const { runtime, tick, touch, callbacks, labels } = boot(false, {
+    showShareMenu(options) { menus.push([...options.menus]); },
+    onShareAppMessage(listener) { friends.push(listener); },
+    onShareTimeline(listener) { timeline.push(listener); },
+    shareAppMessage(card) { cards.push(card); },
+  });
+  const tap = (x, y) => {
+    touch('TouchStart', x, y);
+    touch('TouchEnd', x, y);
+    tick();
+  };
+  tick();
+  assert.deepEqual(menus, [['shareAppMessage', 'shareTimeline']]);
+  assert.match(friends[0]().title, /Universe Eater/);
+  const chinese = labels.get('中文');
+  tap(chinese.x, chinese.y);
+  assert.equal(runtime.game.state, 'title');
+  const card = friends[0]();
+  assert.match(card.title, /宇宙吞噬者/);
+  assert.deepEqual(timeline[0](), card);
+  assert.deepEqual(Object.keys(card), ['title']);
+  tap(195, 422);
+  tap(349, 131);
+  assert.equal(runtime.game.state, 'paused');
+  assert.equal(cards.length, 0, 'No sharing before an explicit tap');
+  const share = labels.get('分享给朋友');
+  assert.ok(share, 'Pause menu displays the localized share button');
+  tap(share.x, share.y);
+  assert.deepEqual(cards, [card]);
+  assert.equal(runtime.game.state, 'paused');
+  callbacks.Hide();
+  callbacks.Show();
+  tick();
+  assert.equal(runtime.game.state, 'paused');
+  assert.equal(friends.length, 1);
+  assert.equal(timeline.length, 1);
+  assert.equal(menus.length, 1);
+  const resume = labels.get('继续战斗');
+  tap(resume.x, resume.y);
+  assert.equal(runtime.game.state, 'playing');
+  assert.equal(cards.length, 1);
+  console.log('PASS WeChat sharing: menu, localized cards, explicit share, pause on return, resume');
+}
+
+for (const failure of ['missing', 'throw', 'callback']) {
+  const attempts = [];
+  const app = boot(true, {
+    onShareTimeline: failure === 'missing' ? undefined : () => {},
+    showShareMenu(options) {
+      attempts.push(options.menus ? [...options.menus] : ['shareAppMessage']);
+      if (!options.menus) return;
+      if (failure === 'throw') throw new Error('Timeline unavailable');
+      options.fail({ errMsg: 'Timeline unavailable' });
+    },
+  });
+  app.tick();
+  assert.equal(app.runtime.game.state, 'title');
+  assert.equal(attempts.length, failure === 'missing' ? 1 : 2);
+  assert.deepEqual(attempts.at(-1), ['shareAppMessage']);
+}
+console.log('PASS WeChat sharing: friends-only fallback when timeline is missing or rejected');
+
+{
+  const app = boot(false, {
+    onShareAppMessage() { throw new Error('Sharing unavailable'); },
+    onShareTimeline() { throw new Error('Sharing unavailable'); },
+    showShareMenu(options) { options.fail({ errMsg: 'Sharing unavailable' }); },
+    shareAppMessage() { throw new Error('Sharing unavailable'); },
+  });
+  app.tick();
+  assert.equal(app.runtime.game.state, 'title');
+  app.runtime.game.state = 'paused';
+  app.tick();
+  const share = app.labels.get('SHARE');
+  app.touch('TouchStart', share.x, share.y);
+  app.touch('TouchEnd', share.x, share.y);
+  app.tick(2);
+  assert.equal(app.runtime.game.state, 'paused');
+  for (const method of ['onShareAppMessage', 'onShareTimeline', 'showShareMenu', 'shareAppMessage']) {
+    assert.ok(app.warnings.some(warning => warning.includes('WeChat ' + method + ' failed')));
+  }
+  console.log('PASS WeChat sharing: rejected APIs do not interrupt launch or pause');
 }
 
 for (const legacy of [false, true]) {
@@ -185,6 +281,8 @@ for (const legacy of [false, true]) {
   callbacks.Hide();
   assert.equal(context.__doc.hidden, true);
   assert.equal(runtime.game.state, 'paused', 'Backgrounding pauses gameplay');
+  tick();
+  assert.ok(!app.labels.has('SHARE'), 'Hide the button when direct sharing is unavailable');
   if (!legacy) {
     assert.equal(app.audioStats.suspends, 1, 'Backgrounding suspends native audio');
     assert.equal(app.audioContexts[0].state, 'suspended');

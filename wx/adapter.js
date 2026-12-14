@@ -99,6 +99,39 @@
   };
   makeListenable(win);
 
+  win.initGameSharing = function (getCard) {
+    if (typeof wx.onShareAppMessage === 'function') {
+      try { wx.onShareAppMessage(getCard); }
+      catch (error) { console.warn('WeChat onShareAppMessage failed', error); }
+    }
+
+    var timeline = false;
+    if (typeof wx.onShareTimeline === 'function') {
+      try {
+        wx.onShareTimeline(getCard);
+        timeline = true;
+      } catch (error) { console.warn('WeChat onShareTimeline failed', error); }
+    }
+
+    function showMenu(includeTimeline) {
+      function onFail(error) {
+        if (includeTimeline) showMenu(false);
+        else console.warn('WeChat showShareMenu failed', error);
+      }
+      var options = { fail: onFail };
+      if (includeTimeline) options.menus = ['shareAppMessage', 'shareTimeline'];
+      try { wx.showShareMenu(options); }
+      catch (error) { onFail(error); }
+    }
+    if (typeof wx.showShareMenu === 'function') showMenu(timeline);
+
+    if (typeof wx.shareAppMessage !== 'function') return;
+    return function () {
+      try { wx.shareAppMessage(getCard()); }
+      catch (error) { console.warn('WeChat shareAppMessage failed', error); }
+    };
+  };
+
   var nav = { maxTouchPoints: 5, userAgent: 'wechat-minigame', vibrate: function () {
     if (typeof wx.vibrateShort === 'function') wx.vibrateShort({ type: 'light', fail: function () {} });
     return true;
